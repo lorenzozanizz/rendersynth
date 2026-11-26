@@ -137,7 +137,7 @@ class PointCloudExtractor(Extractor):
                 total_cloud = set.union(*(set(ps) for ps in clouds))
 
                 if self.extract_color:
-                    cloud_data = self.extract_color_data(image_data, cloud_data)
+                    total_cloud = self.extract_color_data(image_data, total_cloud)
 
 
                 ret_data.add(
