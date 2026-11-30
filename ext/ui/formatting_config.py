@@ -302,6 +302,33 @@ class SegmentationPNGHandler(LabelConfigHandler):
         return {}
 
 
+@LabelingConfigRegistry.register(SupportedFormats.SIX_DIM.value)
+class Pose6DConfigHandler(LabelConfigHandler):
+
+    @staticmethod
+    def draw(context, layout) -> None:
+        source = context.scene.labeling_config
+        LabelConfigHandler._draw_props(layout, source,
+            (
+                # This is about position being relative to camera space
+                'pose_position_relative_to_camera',
+                # the same but rotation
+                'pose_rotation_relative_to_camera',
+                # This controls whether we extract all data or just those with classes.
+                'pose_only_classified_objects'
+            )
+        )
+
+    @staticmethod
+    def extract(context) -> dict:
+        properties = context.scene.labeling_config
+        return {
+            'position_relative_to_camera': properties.pose_position_relative_to_camera,
+            'rotation_relative_to_camera': properties.pose_rotation_relative_to_camera,
+            'only_classified_objects': properties.pose_only_classified_objects,
+        }
+
+
 class LabelConfigDataProperty(PropertyGroup):
     """
 
@@ -339,3 +366,8 @@ class LabelConfigDataProperty(PropertyGroup):
         items=[("PNG", "PNG", "PNG"), ("EXR", "EXR", "EXR")],)
     discretize: BoolProperty(default=True, name="Discretize")                       # type: ignore
     black_and_white: BoolProperty(default=False, name="Black and White")                       # type: ignore
+
+    # Used in [6D Pose]
+    pose_position_relative_to_camera: BoolProperty(name="Position relative to camera", default=False)  # type: ignore
+    pose_rotation_relative_to_camera: BoolProperty(name="Rotation relative to camera", default=False)  # type: ignore
+    pose_only_classified_objects: BoolProperty(name="Only objects with a class", default=True)  # type: ignore

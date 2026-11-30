@@ -25,6 +25,7 @@ class SupportedFormats(Enum):
     SEGMENTATION = "Segmentation"
 
     #
+    SIX_DIM = "6D"
     THERMAL = "Thermal (Experimental)"
     DEPTH_PNG = "Depth"
     NORMAL = "Normal"
