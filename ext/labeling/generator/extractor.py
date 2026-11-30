@@ -123,7 +123,8 @@ class Extractor(metaclass=ABCMeta):
         return False
 
     @staticmethod
-    def ray_casting_needs() -> dict[str, Any]:
+    def ray_casting_needs() -> dict[str, Any] | None:
+        """ Return casting options, or None if extraction needs no camera rays. """
         return {}
 
     @staticmethod

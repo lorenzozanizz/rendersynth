@@ -19,6 +19,7 @@ from ..labeling.generator import LabelData
 from ..labeling.class_engine import ClassificationEngine
 from ..labeling.generator import Extractor
 from .io.strategies import SupportedFormats
+from ..labeling.generator.pose import PoseExtractor
 from ..labeling.generator.point_clouds import PointCloudExtractor
 from ..labeling.ray_casting import get_visible_objects_from_camera
 from ..utils.other import MultiContext
@@ -48,6 +49,9 @@ class ExtractorRepository:
         """
         # A quick alias for convenience
         matches = ExtractorRepository._matches_name
+        if matches(labeling_format, (SupportedFormats.SIX_DIM.value,)):
+            return PoseExtractor(data)
+
         # For the point clouds format, the same extractor can be used for all, but
         # must be configured differently if capturing the color of corresponding pixels
         # is required
@@ -168,26 +172,19 @@ class LabelingOrchestrator:
             self.classifier.extract_entity_data()
             entity_scene_data = self.classifier.get_entity_data()
 
-        # Step 1] Extract the visible entities which are going to be bound and classified by the
-        # extractor and classifier
-
-        # Provide a default value for certain parameters, le the extractor express its needs for ray
-        # casting.
-        casting_params = {
-            'resolution_x': int(self.ctx.scene.render.resolution_x * self.config.ray_casting_ratio),
-            'resolution_y': int(self.ctx.scene.render.resolution_y * self.config.ray_casting_ratio)
-        }
-        casting_params.update(self.extractor.ray_casting_needs())
-
-        self.visible_objects = get_visible_objects_from_camera(
-            self.ctx.scene, depsgraph, render_cfg.camera,
-            **casting_params, compute_mapping=True,
-        )
-
-        # Compute the bbox/polygon/etc from the scene using the given camera and ray tracing
-        self.classifier.classify_visible_objects(
-            self.visible_objects.keys()
-        )
+        casting_needs = self.extractor.ray_casting_needs()
+        self.visible_objects = {}
+        if casting_needs is not None:
+            casting_params = {
+                'resolution_x': int(self.ctx.scene.render.resolution_x * self.config.ray_casting_ratio),
+                'resolution_y': int(self.ctx.scene.render.resolution_y * self.config.ray_casting_ratio)
+            }
+            casting_params.update(casting_needs)
+            self.visible_objects = get_visible_objects_from_camera(
+                self.ctx.scene, depsgraph, render_cfg.camera,
+                **casting_params, compute_mapping=True,
+            )
+            self.classifier.classify_visible_objects(self.visible_objects.keys())
 
         self.label_data: LabelData = self.extractor.extract(
             visible_objects=self.visible_objects,
@@ -195,7 +192,8 @@ class LabelingOrchestrator:
             entity_data=entity_scene_data,
             camera=render_cfg.camera,
             estimate_visibility=self.config.estimate_visibility,
-            rendered_shot_data=rendered_data_path
+            rendered_shot_data=rendered_data_path,
+            depsgraph=depsgraph,
         )
 
         if self.config.write_labels and self.writer is not None:
