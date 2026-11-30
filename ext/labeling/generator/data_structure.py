@@ -37,6 +37,12 @@ class KeypointAnnotation:
 
 
 @dataclass
+class PoseAnnotation:
+    position: tuple[float, float, float]
+    rotation_wxyz: tuple[float, float, float, float]
+
+
+@dataclass
 class Label:
     """Single entity annotation with geometry and metadata.
 
@@ -69,7 +75,7 @@ class Label:
     obj_or_entity_name: str
     cls: Optional[LabelClass]
 
-    annotation_type: Literal["bbox", "polygon", "keypoints", "point_cloud", "per_pixel"]
+    annotation_type: Literal["bbox", "polygon", "keypoints", "point_cloud", "per_pixel", "pose"]
 
     # Whether a label belongs to a single object or to a composite multi-mesh entity
     is_entity: bool
@@ -95,6 +101,7 @@ class Label:
 
     # e.g. for CVAT formats
     attributes: dict[str, Any] =  None
+    pose: Optional[PoseAnnotation] = None
 
 class LabelData:
     """ Container for all annotations in a single frame.
