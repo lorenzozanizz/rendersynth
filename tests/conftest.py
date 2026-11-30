@@ -76,6 +76,8 @@ sys.modules['nodeitems_utils'] = nodeitems_utils_mod
 sys.modules['gpu'] = MagicMock()
 sys.modules['gpu_extras'] = MagicMock()
 sys.modules['gpu_extras.batch'] = MagicMock()
+sys.modules['bpy_extras'] = MagicMock()
+sys.modules['bpy_extras.object_utils'] = MagicMock()
 
 # Mock mathutils with our real Vector
 mathutils_mock = MagicMock()
