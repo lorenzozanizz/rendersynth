@@ -261,10 +261,10 @@ class PreviewGenerator:
                         displayed_img = self._swap_displayed_image(replacement_path)
                     continue
 
-                # Only classified objects have class/name info to draw.
-                if not label.cls:
+                # Pose labels can also describe unclassified objects.
+                if not label.cls and label.annotation_type != "pose":
                     continue
-                if ignore_default_class and label.cls.name == ignore_default_class:
+                if ignore_default_class and label.cls and label.cls.name == ignore_default_class:
                     continue
                 if label.is_entity and not show_entity:
                     continue
@@ -274,7 +274,7 @@ class PreviewGenerator:
             if overlay_labels:
                 canvas = PixelCanvas(displayed_img)
                 for label, renderer_cls in overlay_labels:
-                    color = tuple(label.cls.color)
+                    color = tuple(label.cls.color) if label.cls else (1.0, 1.0, 1.0, 1.0)
                     renderer_cls().render(canvas, label, color, width, height, style)
 
                 # Overwrite the image buffer only once, avoiding the previious terrible

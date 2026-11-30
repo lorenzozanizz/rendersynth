@@ -353,7 +353,7 @@ def draw_thick_pixel(pixels, color, x: int, y: int, line_width: int, width:int, 
     """
     for l_dx in range(-line_width // 2, (line_width + 1) // 2):
         for l_dy in range(-line_width // 2, (line_width + 1) // 2):
-            if 0 < x + l_dx <= width and 0 <= y + l_dy < height:
+            if 0 <= x + l_dx < width and 0 <= y + l_dy < height:
                 idx = to_index((x + l_dx, y + l_dy), width, channels=channels)
                 draw_color(pixels, color, idx)
 

@@ -40,6 +40,8 @@ class KeypointAnnotation:
 class PoseAnnotation:
     position: tuple[float, float, float]
     rotation_wxyz: tuple[float, float, float, float]
+    # Projected origin followed by local X, Y and Z endpoints, in camera [0, 1] space.
+    preview_points: Optional[list[tuple[float, float, float]]] = None
 
 
 @dataclass

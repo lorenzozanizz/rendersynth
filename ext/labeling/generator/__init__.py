@@ -8,6 +8,7 @@ from .landmarks import LandmarksExtractor
 from .per_pixel import PixelMapExtractor
 from .empty import EmptyExtractor
 from .segmentation import SegmentationExtractor
+from .pose import PoseExtractor
 
 from .extractor import Extractor
 
