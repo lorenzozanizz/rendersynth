@@ -55,7 +55,7 @@ class OutputWriter:
     ) -> None:
         """Called per-shot. May not write immediately (e.g., COCO batches)"""
 
-        self.io_strategy.signal_begin_shot()
+        self.io_strategy.signal_begin_shot(render_config)
         # Transform annotations to format-specific representation
         transformed = [
             self.io_strategy.transform_annotation(ann, self.shot_idx, render_config)

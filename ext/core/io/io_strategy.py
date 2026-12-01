@@ -115,7 +115,7 @@ class IOStrategy(FolderStructure, metaclass=ABCMeta):
         return nullcontext()
 
     @staticmethod
-    def signal_begin_shot():
+    def signal_begin_shot(shot_config: RenderConfig = None):
         """
 
         :return:

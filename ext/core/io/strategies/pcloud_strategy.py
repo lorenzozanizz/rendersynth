@@ -155,7 +155,7 @@ class PCDFormatter(IOStrategy):
 
         return "".join(lines)
 
-    def signal_begin_shot(self):
+    def signal_begin_shot(self, shot_config: RenderConfig = None):
         self.cloud_id = 0
 
     def transform_annotation(
