@@ -39,14 +39,16 @@ class ExtractorRepository:
         return a.lower() in tuple( fmt.lower() for fmt in b )
 
     @staticmethod
-    def pick_for(labeling_format: str, data: Any) -> Optional[Extractor]:
+    def pick_for(labeling_format: str, data: Any, format_cfg: Optional[dict] = None) -> Optional[Extractor]:
         """ Match the labeling format to its appropriate extractor of labeling
         information, to be fed to the corresponding IOStrategy.
 
+        :param format_cfg: Optional configuration
         :param labeling_format: the labeling format of choice
         :param data: all configuration data required
         :return:  an Extractor object if the format is supported
         """
+        format_cfg = format_cfg or {}
         # A quick alias for convenience
         matches = ExtractorRepository._matches_name
         if matches(labeling_format, (SupportedFormats.SIX_DIM.value,)):
@@ -94,13 +96,13 @@ class ExtractorRepository:
         # usage of a different compositor node tree.
         elif matches(
             labeling_format, (SupportedFormats.DEPTH_PNG.value,)
-        ): return PixelMapExtractor(data, datatype="depth")
+        ): return PixelMapExtractor(data, datatype="depth", **format_cfg)
 
         #
         elif matches(
             labeling_format, (
             SupportedFormats.SEGMENTATION.value,
-        )): return SegmentationExtractor(data)
+        )): return SegmentationExtractor(data, **format_cfg)
 
         # Not implemented yet!
         elif matches(
@@ -240,7 +242,7 @@ class LabelingOrchestrator:
 
     def _create_extractor(self):
         labeling_format = self.config.format
-        ret_extractor = ExtractorRepository.pick_for(labeling_format, self.ctx)
+        ret_extractor = ExtractorRepository.pick_for(labeling_format, self.ctx, self.config.format_cfg)
         return ret_extractor
 
     def get_last_label_data(self) -> Optional[LabelData]:

@@ -22,7 +22,7 @@ class PixelMapExtractor(Extractor):
 
     def __init__(
         self, context, datatype: Literal['depth', 'normal'] ='depth', normalize_depth: bool = True,
-        black_near: bool = True
+        black_near: bool = True, *, output_format: Literal["png", "exr"] = "png"
     ):
         self.ctx = context
 
@@ -35,7 +35,7 @@ class PixelMapExtractor(Extractor):
         self.datatype = datatype
         self.normalized_depth = normalize_depth
 
-        self.output_format = "png"
+        self.output_format = output_format
         self.declared_strategy: Optional["IOStrategy"] = None
         self.active_output_context_node = None
         # Path extract() should attach to its Label, computed by prepare_for_shot() once the
@@ -351,8 +351,7 @@ class PixelMapExtractor(Extractor):
             node = self.compositor.get_node('file_output')
             if node is None:
                 return
-            node.base_path = directory
-            node.file_slots[0].path = name
+            node.base_path = os.path.join(directory, name)
 
 
     def get_context(self) -> AbstractContextManager:

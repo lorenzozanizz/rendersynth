@@ -29,11 +29,20 @@ class SegmentationExtractor(Extractor):
     def get_visible_entities(self) -> Iterable[Any]:
         pass
 
-    def __init__(self, context, png_or_exr: Literal["png", "exr"] = "png"):
+    def __init__(
+        self, context, png_or_exr: Literal["png", "exr"] = "png", *,
+        split_map_per_class: bool = False, discretize: bool = True, black_and_white: bool = False,
+    ):
         self.ctx = context
         self.timings = {}
         # The UI stores the format in upper case ("PNG"/"EXR"). Use lower case here.
         self.png_or_exr = png_or_exr.lower()
+        self.compositor_config = {
+            "png_or_exr": self.png_or_exr,
+            "split_map_per_class": "per_class" if self.png_or_exr == "png" and split_map_per_class else "single",
+            "discretize": discretize,
+            "black_and_white": black_and_white,
+        }
 
         self.declared_strategy: Optional["IOStrategy"] = None
         self.active_output_context_node = None
@@ -89,17 +98,7 @@ class SegmentationExtractor(Extractor):
         self._pending_map_path = os.path.join(write_dir, f"{filename}.{self.png_or_exr}")
 
     def get_context(self) -> AbstractContextManager:
-        # Read the user settings from the scene. Before this fix, only "png_or_exr"
-        # was sent, so "split_map_per_class" was None and no builder matched.
-        scene_cfg = self.ctx.scene.labeling_config
-        self.png_or_exr = str(scene_cfg.png_or_exr).lower()
-        config = {
-            "png_or_exr": self.png_or_exr,
-            "split_map_per_class": "per_class" if scene_cfg.split_map_per_class else "single",
-            "discretize": bool(scene_cfg.discretize),
-            "black_and_white": bool(scene_cfg.black_and_white),
-        }
-        self.active_output_context_node = SegmentationExtractor.CryptoMatteSegmentationCompositor(self.ctx, config)
+        self.active_output_context_node = self.CryptoMatteSegmentationCompositor(self.ctx, self.compositor_config)
         self.active_output_context_node.assign_mappings(self._matte_pending_map)
         return self.active_output_context_node
 
@@ -166,8 +165,6 @@ class SegmentationExtractor(Extractor):
             self.output_nodes: List[str] = []
 
             self.matte_mappings: Optional[dict] = None
-            # Configurations taken from the outer extractor straight out of the
-            # blender scene
             self.png_or_exr: Literal["png", "exr"] = str(config.get("png_or_exr", "png")).lower()
             self.split_map_per_class: Literal["single", "per_class"] = config.get("split_map_per_class", "single")
             self.discretize = config.get("discretize", True)
@@ -228,8 +225,11 @@ class SegmentationExtractor(Extractor):
             node = self.compositor.get_node("file_output")
             if node is None:
                 return
-            node.base_path = str(directory)
-            node.file_slots[0].path = name
+            if self.png_or_exr == "exr":
+                node.base_path = os.path.join(directory, name)
+            else:
+                node.base_path = str(directory)
+                node.file_slots[0].path = name
 
         def rebuild_for_objects(self, mapping: Dict[str, LabelClass]) -> None:
             """ Tears down the previous per-class node chain (if any) and rebuilds

@@ -269,11 +269,11 @@ class DepthHandler(LabelConfigHandler):
     @staticmethod
     def draw(context, layout) -> None:
         source = context.scene.labeling_config
-        LabelConfigHandler._draw_props(layout, source,'png_or_exr')
+        LabelConfigHandler._draw_props(layout, source, ('png_or_exr',))
 
     @staticmethod
     def extract(context) -> dict:
-        return {}
+        return {"output_format": context.scene.labeling_config.png_or_exr.lower()}
 
 
 @LabelingConfigRegistry.register(SupportedFormats.NORMAL.value)
@@ -294,17 +294,20 @@ class SegmentationPNGHandler(LabelConfigHandler):
     @staticmethod
     def draw(context, layout) -> None:
         source = context.scene.labeling_config
-        LabelConfigHandler._draw_props(layout, source,'png_or_exr')
-        if "EXR" not in source.png_or_exr:
-            layout.prop(source, "split_map_per_class")
-        # Drawe remaining attributes
-        LabelConfigHandler._draw_props(layout, source,
-            ('discretize', 'black_and_white')
-        )
+        LabelConfigHandler._draw_props(layout, source, ('png_or_exr',))
+        if source.png_or_exr == "PNG":
+            LabelConfigHandler._draw_props(layout, source, ('split_map_per_class', 'black_and_white'))
+        layout.prop(source, "discretize")
 
     @staticmethod
     def extract(context) -> dict:
-        return {}
+        source = context.scene.labeling_config
+        return {
+            "png_or_exr": source.png_or_exr.lower(),
+            "split_map_per_class": source.split_map_per_class,
+            "discretize": source.discretize,
+            "black_and_white": source.black_and_white,
+        }
 
 
 @LabelingConfigRegistry.register(SupportedFormats.SIX_DIM.value)
