@@ -145,8 +145,13 @@ class UltralyticsYoloConfigHandler(LabelConfigHandler):
     @staticmethod
     def extract(context) -> dict:
         properties = context.scene.labeling_config
+        render = context.scene.render
         return {
-
+            'image_extension': render.file_extension if render.use_file_extension else "",
+            'bbox_precision': properties.precision,
+            'split': properties.split,
+            'zero_padding': properties.zero_padding,
+            'ray_casting_ratio': properties.ray_casting_precision,
         }
 
 

@@ -9,6 +9,18 @@ import traceback
 from typing import Union, Optional
 from bpy.types import Operator
 
+def _extract_label_config(context) -> LabelExtractionConfig:
+    scene = context.scene
+    handler = LabelingConfigRegistry.get(scene.randomizer_label_format)
+    format_cfg = handler.extract(context)
+    return LabelExtractionConfig(
+        scene.randomizer_label_format,
+        format_cfg,
+        scene.randomizer_do_labelize,
+        ray_casting_ratio=format_cfg.pop('ray_casting_ratio', 0.1),
+    )
+
+
 class GenerateOperator(Operator):
     """Main operator that reads the config and runs the render loop"""
 
@@ -34,14 +46,7 @@ class GenerateOperator(Operator):
         :param context:
         :return:
         """
-        scene = context.scene
-        labeling_cfg = LabelingConfigRegistry.get(scene.randomizer_label_format)
-        return LabelExtractionConfig(
-            scene.randomizer_label_format,
-            # Extract the configuration for the labeling
-            labeling_cfg.extract(context),
-            scene.randomizer_do_labelize
-        )
+        return _extract_label_config(context)
 
     def validate_io_write_config(self, context) -> Optional[WritingConfig]:
         """
@@ -126,16 +131,7 @@ class PreviewOperator(Operator):
         :return:
         """
 
-        # Extraction the labeling config.
-        scene = context.scene
-
-        labeling_cfg = LabelingConfigRegistry.get(scene.randomizer_label_format)
-        return LabelExtractionConfig(
-            scene.randomizer_label_format,
-            # Extract the configuration for the labeling
-            labeling_cfg.extract(context),
-            scene.randomizer_do_labelize
-        )
+        return _extract_label_config(context)
 
     def execute(self, context):
         """

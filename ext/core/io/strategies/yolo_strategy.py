@@ -32,6 +32,7 @@ class YoloFormatter(IOStrategy):
         super().__init__(write_config, config)
         self.bbox_precision = config.get('bbox_precision', 3)
         self.split = config.get('split', '')
+        self.zero_padding = config.get('zero_padding', False)
 
         self.marked_img_ids = set()
 
@@ -71,7 +72,8 @@ class YoloFormatter(IOStrategy):
         elif f_type == "txt_metadata":
             return self.split if self.split else "images"
         else:
-            return f"{self.write_cfg.prefix}_{shot_id}"
+            index = f"{shot_id:04d}" if self.zero_padding else str(shot_id)
+            return f"{self.write_cfg.prefix}_{index}"
 
     def transform_annotation(self, label: Label, shot_idx: int, shot_config: RenderConfig) -> dict[str, Any]:
         if not label.annotation_type == "bbox":
@@ -114,12 +116,13 @@ class YoloFormatter(IOStrategy):
         else:
             yaml_content = f"path:  ./\nimages: images.txt"
         # Now generate the content of the txt. file
-        txt_content = []
-        for recorded_img in self.marked_img_ids:
-
-            line = (f'images/{self.split + "/" if self.split else ""}'
-                f'{self.get_filename_for(recorded_img, "image")}.{self.write_cfg.image_extension.lower()}\n')
-            txt_content.append(line)
-        txt_content = ''.join(txt_content)
+        image_extension = self.config.get("image_extension", self.write_cfg.image_extension)
+        if image_extension and not image_extension.startswith("."):
+            image_extension = "." + image_extension.lower()
+        txt_content = ''.join(
+            f"{self.get_subdir_for(shot_id, 'image')}"
+            f"{self.get_filename_for(shot_id, 'image')}{image_extension}\n"
+            for shot_id in sorted(self.marked_img_ids)
+        )
         return ('txt_metadata', '.txt', txt_content), ('yaml_metadata', '.yaml', yaml_content)
 
