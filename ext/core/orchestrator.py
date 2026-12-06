@@ -52,7 +52,7 @@ class ExtractorRepository:
         # A quick alias for convenience
         matches = ExtractorRepository._matches_name
         if matches(labeling_format, (SupportedFormats.SIX_DIM.value,)):
-            return PoseExtractor(data)
+            return PoseExtractor(data, **format_cfg)
 
         # For the point clouds format, the same extractor can be used for all, but
         # must be configured differently if capturing the color of corresponding pixels

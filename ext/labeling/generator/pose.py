@@ -9,12 +9,14 @@ from .extractor import Extractor
 
 class PoseExtractor(Extractor):
 
-    def __init__(self, context):
+    def __init__(
+        self, context, *, position_relative_to_camera: bool = False,
+        rotation_relative_to_camera: bool = False, only_classified_objects: bool = True,
+    ):
         self.ctx = context
-        config = context.scene.labeling_config
-        self.position_relative = config.pose_position_relative_to_camera
-        self.rotation_relative = config.pose_rotation_relative_to_camera
-        self.only_classified = config.pose_only_classified_objects
+        self.position_relative = position_relative_to_camera
+        self.rotation_relative = rotation_relative_to_camera
+        self.only_classified = only_classified_objects
 
     @staticmethod
     def ray_casting_needs():
