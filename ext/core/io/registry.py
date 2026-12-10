@@ -45,5 +45,5 @@ class LabelingFormatRegistry:
         LabelingFormatRegistry._formats[format_name]['strategy'] = strategy
 
     @classmethod
-    def get_strategy(cls, lbl_type: str) -> type['IOStrategy']:
-        return cls._formats.get(lbl_type).get('strategy')
+    def get_strategy(cls, lbl_type: str) -> "type[IOStrategy] | None":
+        return cls._formats.get(lbl_type, {}).get('strategy')

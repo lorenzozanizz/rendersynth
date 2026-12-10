@@ -1,6 +1,7 @@
 from .names import Labels
 from ..core.configurations import PreviewRenderConfig, GenerationConfig, WritingConfig, LabelExtractionConfig
 from ..core.generation import Executor
+from ..core.io.registry import LabelingFormatRegistry
 from ..core.preview import PreviewGenerator
 
 from ..ui.formatting_config import LabelingConfigRegistry
@@ -9,12 +10,17 @@ import traceback
 from typing import Union, Optional
 from bpy.types import Operator
 
-def _extract_label_config(context) -> LabelExtractionConfig:
+def _extract_label_config(context, reporter) -> Optional[LabelExtractionConfig]:
     scene = context.scene
-    handler = LabelingConfigRegistry.get(scene.randomizer_label_format)
+    label_format = scene.randomizer_label_format
+    if LabelingFormatRegistry.get_strategy(label_format) is None:
+        reporter.report({'ERROR'}, f"{label_format} is not available in this build")
+        return None
+
+    handler = LabelingConfigRegistry.get(label_format)
     format_cfg = handler.extract(context)
     return LabelExtractionConfig(
-        scene.randomizer_label_format,
+        label_format,
         format_cfg,
         scene.randomizer_do_labelize,
         ray_casting_ratio=format_cfg.pop('ray_casting_ratio', 0.1),
@@ -46,7 +52,7 @@ class GenerateOperator(Operator):
         :param context:
         :return:
         """
-        return _extract_label_config(context)
+        return _extract_label_config(context, self)
 
     def validate_io_write_config(self, context) -> Optional[WritingConfig]:
         """
@@ -131,7 +137,7 @@ class PreviewOperator(Operator):
         :return:
         """
 
-        return _extract_label_config(context)
+        return _extract_label_config(context, self)
 
     def execute(self, context):
         """
