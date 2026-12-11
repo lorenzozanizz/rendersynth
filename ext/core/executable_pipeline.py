@@ -61,18 +61,26 @@ class ExecutablePipeline:
             # Deserialize config
             try:
                 config = json.loads(operation.config)
-            except json.JSONDecodeError as e:
+                if not isinstance(config, dict):
+                    raise ValueError("Expected a JSON object")
+            except (TypeError, ValueError) as error:
                 if self.reporter:
-                    self.reporter.report({'ERROR'}, f"Invaid configuration for pipe {operation.name}")
+                    self.reporter.report({'ERROR'}, f"Invalid configuration for operation {operation.name}: {error}")
                 continue
 
             # Get executor class
             try:
                 executor = OperationRegistry.get(op_type)
-                executor.compile(self.ctx, config)
             except ValueError:
                 if self.reporter:
                     self.reporter.report({'ERROR'}, f"No executor found for operation {operation.name}")
+                continue
+
+            try:
+                executor.compile(self.ctx, config)
+            except (KeyError, TypeError, ValueError) as error:
+                if self.reporter:
+                    self.reporter.report({'ERROR'}, f"Invalid configuration for operation {operation.name}: {error}")
                 continue
 
             compiled.append(executor)
