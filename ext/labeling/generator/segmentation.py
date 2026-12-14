@@ -1,7 +1,6 @@
 from contextlib import AbstractContextManager
-from typing import Union, List, Tuple, Collection, Callable
+from typing import List, Tuple, Callable
 from pathlib import Path
-import os
 
 from ..compositing_utils import NodeCompositor
 
@@ -46,9 +45,8 @@ class SegmentationExtractor(Extractor):
 
         self.declared_strategy: Optional["IOStrategy"] = None
         self.active_output_context_node = None
-        self._pending_map_path: Optional[str] = None
+        self._pending_maps: list[tuple[Path, Path]] = []
         self._matte_pending_map = None
-        self.declared_output_nodes = []
 
 
     def extract(self, visible_objects, classifier, entity_data, camera, estimate_visibility: bool = True,
@@ -60,15 +58,15 @@ class SegmentationExtractor(Extractor):
         ret_data = LabelData()
 
         with TimingContext(self.timings, 'labeling'):
-            if self._pending_map_path is not None:
+            for _, target in self._pending_maps:
                 ret_data.add(
                     Label(
-                        obj_or_entity_name="segmentation",
+                        obj_or_entity_name=target.stem,
                         cls=None,
                         annotation_type="per_pixel",
                         is_entity=False,
                         visibility=1.0,
-                        per_pixel_map=self._pending_map_path,
+                        per_pixel_map=str(target),
                     )
                 )
 
@@ -86,16 +84,16 @@ class SegmentationExtractor(Extractor):
         self._matte_pending_map = matte_mappings
 
     def prepare_for_shot(self, shot_idx: int) -> None:
+        self._pending_maps = []
         if self.declared_strategy is None:
-            self._pending_map_path = None
             return
 
-        write_dir = self.declared_strategy.get_full_dir_for(shot_idx, "segmentation")
+        directory = Path(self.declared_strategy.get_full_dir_for(shot_idx, "segmentation"))
         filename = self.declared_strategy.get_filename_for(shot_idx, "segmentation")
-
-        self.active_output_context_node.set_write_path(write_dir, filename)
-
-        self._pending_map_path = os.path.join(write_dir, f"{filename}.{self.png_or_exr}")
+        frame = self.ctx.scene.frame_current
+        ext = f".{self.png_or_exr}"
+        for stem in self.active_output_context_node.set_write_path(directory, filename):
+            self._pending_maps.append((directory / f"{stem}{frame:04d}{ext}", directory / f"{stem}{ext}"))
 
     def get_context(self) -> AbstractContextManager:
         self.active_output_context_node = self.CryptoMatteSegmentationCompositor(self.ctx, self.compositor_config)
@@ -106,23 +104,12 @@ class SegmentationExtractor(Extractor):
         self.declared_strategy = folder_strategy
 
     def finalize_shot(self, shot_idx: int) -> None:
-        if self.declared_strategy is None or self.active_output_context_node is None:
-            return
+        for produced, _ in self._pending_maps:
+            if not produced.is_file():
+                raise RuntimeError(f"Segmentation output file is missing: {produced}")
 
-        directory = self.declared_strategy.get_full_dir_for(shot_idx, "segmentation")
-        prefix = self.declared_strategy.get_filename_for(shot_idx, "segmentation")
-        frame = self.ctx.scene.frame_current
-        ext = f".{self.png_or_exr}"
-
-        produced = os.path.join(directory, f"{prefix}{frame:04d}{ext}")
-        target = os.path.join(directory, f"{prefix}{ext}")
-
-        if os.path.exists(produced) and produced != target:
-            if os.path.exists(target):
-                os.remove(target)
-            os.rename(produced, target)
-        else:
-            raise RuntimeError(f"A required produced map file {produced} is not present in its expected location.")
+        for produced, target in self._pending_maps:
+            produced.replace(target)
 
     @staticmethod
     def needs_folder_structure() -> bool:
@@ -221,15 +208,21 @@ class SegmentationExtractor(Extractor):
         def assign_mappings(self, mappings: Dict[str, LabelClass]) -> None:
             self.matte_mappings = mappings
 
-        def set_write_path(self, directory: Union[str, Path], name: str) -> None:
-            node = self.compositor.get_node("file_output")
-            if node is None:
-                return
-            if self.png_or_exr == "exr":
-                node.base_path = os.path.join(directory, name)
-            else:
-                node.base_path = str(directory)
-                node.file_slots[0].path = name
+        def set_write_path(self, directory: Path, name: str) -> list[str]:
+            stems = []
+            for node_name in self.output_nodes:
+                node = self.compositor.get_node(node_name)
+                stem = name
+                if self.split_map_per_class == "per_class":
+                    class_id = node_name.removeprefix("out_")
+                    stem = f"{name}_class_{class_id}"
+                if self.png_or_exr == "exr":
+                    node.base_path = str(directory / stem)
+                else:
+                    node.base_path = str(directory)
+                    node.file_slots[0].path = stem
+                stems.append(stem)
+            return stems
 
         def rebuild_for_objects(self, mapping: Dict[str, LabelClass]) -> None:
             """ Tears down the previous per-class node chain (if any) and rebuilds
@@ -494,18 +487,15 @@ class SegmentationExtractor(Extractor):
             # The first socket is already there, so start from 1. (and rename it)
             compositor_socket_names = [f"socket_out_{c_id}" for c_id in class_to_objects.keys()]
             def callback_fn(compositor: NodeCompositor):
-                nonlocal compositor_socket_names
                 output_node = compositor.get_node(out_name)
+                output_node.format.file_format = "OPEN_EXR_MULTILAYER"
                 for ind, name in enumerate(compositor_socket_names):
                     if ind == 0:
                         output_node.layer_slots[0].name = name
                     else:
                         output_node.layer_slots.new(name)
 
-            for (cls_id, obj_names), class_socket in zip(
-                class_to_objects.items(),
-                compositor_socket_names
-            ):
+            for socket_index, (cls_id, obj_names) in enumerate(class_to_objects.items()):
 
                 crypto_name = f"cryptomatte_{cls_id}"
                 mix_name = f"mix_{cls_id}"
@@ -556,6 +546,6 @@ class SegmentationExtractor(Extractor):
                 node_config[out_name] = (
                     'CompositorNodeOutputFile', []
                 )
-                link_config.add(((mix_name, out_name), ("Result", class_socket)))
+                link_config.add(((mix_name, out_name), ("Result", socket_index)))
 
             return node_config, link_config, default_config, class_node_names, callback_fn
