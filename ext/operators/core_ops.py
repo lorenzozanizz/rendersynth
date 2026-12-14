@@ -105,15 +105,11 @@ class GenerateOperator(Operator):
             # ( Note: invalid pipes are ignored, IO is handled by the executor )
             # Internally, the executor will compile the pipeline and distributions, will construct the
             # context managers and execute the pipeline for every different synthesis
-            executor.execute()
+            return executor.execute()
 
         except Exception as e:
             self.report({'ERROR'}, f"Generation failed: {traceback.format_exc()}")
             return { 'CANCELLED' }
-
-        return { 'FINISHED' }
-
-
 
 class PreviewOperator(Operator):
     """Main operator that reads the config and runs the render loop"""

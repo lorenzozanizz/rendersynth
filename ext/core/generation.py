@@ -119,7 +119,10 @@ class Executor:
 
                             # Renders
                             scene.render.filepath = write_path
-                            bpy.ops.render.render(write_still=True)
+                            # IF the shot fails, do not try to generate incomplete labels!
+                            render_status = bpy.ops.render.render(write_still=True)
+                            if render_status and 'FINISHED' not in render_status:
+                                return { 'CANCELLED' }
 
                             if self.labeling_params.write_labels:
                                 self.labeling_orchestrator.terminate_preparation(shot_idx=shot_idx)
