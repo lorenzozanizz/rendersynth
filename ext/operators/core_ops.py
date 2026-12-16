@@ -115,7 +115,7 @@ class PreviewOperator(Operator):
     """Main operator that reads the config and runs the render loop"""
 
     bl_idname = Labels.PREVIEW_SAMPLE.value
-    bl_label = "Generate Dataset"
+    bl_label = "Preview Sample"
 
     def validate_data_extract(self, context) -> Optional[PreviewRenderConfig]:
         """
