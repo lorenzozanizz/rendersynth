@@ -16,6 +16,7 @@ Classes:
 from .pipe_editor import OperationDrawerRegistry
 
 from ..operators.names import Labels
+from ..pipeline.operation_registry import OperationRegistry
 from ..constants import PipeNames
 from ..constants import PANEL_CATEGORY, panel_conflict_rename
 from ..utils.logger import UniqueLogger
@@ -277,6 +278,14 @@ class PipelineOperationsList(UIList):
 
 
 
+def _draw_add_operations(layout, operation_names):
+    registered = set(OperationRegistry.get_all_types())
+    for name in operation_names:
+        if name.value in registered:
+            layout.operator(Labels.ADD_PIPE.value, text=name.value,
+                            icon=pipe_to_ico_mapping[name]).op_name = name.value
+
+
 # Submenu for lighting operations
 class AddLightingCategoryPipeMenu(Menu):
     """ Menu category for lighting operations """
@@ -288,11 +297,9 @@ class AddLightingCategoryPipeMenu(Menu):
         layout = self.layout
         layout.label(text='Lighting Operations')
         layout = self.layout
-        for name in (
+        _draw_add_operations(layout, (
             PipeNames.POWER, PipeNames.COLOR, PipeNames.TEMPERATURE
-        ):
-            layout.operator(Labels.ADD_PIPE.value, text=name.value,
-                            icon=pipe_to_ico_mapping[name]).op_name = name.value
+        ))
 
 
 # Submenu for constraint operations
@@ -319,12 +326,10 @@ class AddObjectCategoryPipeMenu(Menu):
         layout = self.layout
         layout.label(text='Object Operations')
 
-        for name in (
+        _draw_add_operations(layout, (
             PipeNames.ROTATION, PipeNames.MOVE, PipeNames.POSITION, PipeNames.SCALE, PipeNames.VISIBILITY,
             PipeNames.LINE, PipeNames.SELECT
-        ):
-            layout.operator(Labels.ADD_PIPE.value, text=name.value,
-                            icon=pipe_to_ico_mapping[name]).op_name = name.value
+        ))
 
 # Submenu for camera operations
 class AddCameraCategoryPipeMenu(Menu):
@@ -337,12 +342,10 @@ class AddCameraCategoryPipeMenu(Menu):
         layout = self.layout
         layout.label(text='Camera Operations')
 
-        for name in (
+        _draw_add_operations(layout, (
             PipeNames.BEZIER_LOCK, PipeNames.SPHERE_LOCK, PipeNames.FOCAL_LEN, PipeNames.JITTER,
             PipeNames.POV
-        ):
-            layout.operator(Labels.ADD_PIPE.value, text=name.value,
-                            icon=pipe_to_ico_mapping[name]).op_name = name.value
+        ))
 
 # Submenu for material operations
 class AddMaterialCategoryPipeMenu(Menu):
@@ -355,12 +358,10 @@ class AddMaterialCategoryPipeMenu(Menu):
         layout = self.layout
         layout.label(text='Material Operations')
 
-        for name in (
+        _draw_add_operations(layout, (
             PipeNames.MATERIAL, PipeNames.TEXTURE, PipeNames.METALLIC, PipeNames.ROUGHNESS,
             PipeNames.INTENSITY, PipeNames.NODE_PROP, PipeNames.BASE_COLOR
-        ):
-            layout.operator(Labels.ADD_PIPE.value, text=name.value,
-                            icon=pipe_to_ico_mapping[name]).op_name = name.value
+        ))
 
 class AddExperimentalCategoryPipeMenu(Menu):
     """ Menu category for experimental/unstable operations """
