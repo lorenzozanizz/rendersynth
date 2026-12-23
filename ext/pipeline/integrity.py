@@ -5,7 +5,7 @@ from abc import ABCMeta, abstractmethod
 from enum import Enum
 from dataclasses import dataclass
 from typing import Union, Optional
-from json import loads
+from json import JSONDecodeError, loads
 
 import bpy
 
@@ -488,11 +488,15 @@ class PipelineScanner:
         for pipe in pipeline_data.operations:
             op_type = pipe.operation_type
             validator = ValidatorRegistry.get(op_type)
-            if not validator:
-                continue
-            config = loads(pipe.config)
-            validate_result = validator.validate(pipe, config)
-            pipe.valid = validate_result
-            if not validate_result:
+            pipe.valid = False
+            if validator is not None:
+                try:
+                    config = loads(pipe.config)
+                except JSONDecodeError:
+                    pass
+                else:
+                    if isinstance(config, dict):
+                        pipe.valid = validator.validate(pipe, config)
+            if not pipe.valid:
                 found_not_valid += 1
         return found_not_valid
