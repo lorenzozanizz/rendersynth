@@ -36,7 +36,7 @@ class PipeAddOperator(Operator):
 class PipeRemoveOperator(Operator):
 
     bl_idname = Labels.REMOVE_PIPE.value
-    bl_label = "Select Node"
+    bl_label = "Remove Operation"
 
     def execute(self, context):
         pipeline = context.scene.pipeline_data
@@ -80,7 +80,7 @@ class MenuOperator(Operator):
 
 class EditPipeOperator(Operator):
     bl_idname = Labels.EDIT_PIPE.value
-    bl_label = "Select Node"
+    bl_label = "Edit Operation"
 
     op_index: IntProperty(default=0)        # type: ignore
 
