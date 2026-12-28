@@ -76,8 +76,6 @@ class MenuOperator(Operator):
         layout.menu('AddCameraCategoryPipeMenu', icon="VIEW_CAMERA")
         layout.menu('AddObjectCategoryPipeMenu', icon="CUBE")
         layout.menu('AddMaterialCategoryPipeMenu', icon="MATERIAL")
-        layout.menu('AddConstraintCategoryPipeMenu', icon="RESTRICT_INSTANCED_OFF")
-        layout.menu('AddExperimentalCategoryPipeMenu', icon="EXPERIMENTAL")
 
 
 class EditPipeOperator(Operator):
