@@ -70,7 +70,7 @@ class OpenDistributionOperator(Operator):
 class PipeUpOperator(Operator):
 
     bl_idname = Labels.PIPE_UP_OPERATION_.value
-    bl_label = "Select Node"
+    bl_label = "Move Operation Up"
 
     def execute(self, context):
         pipeline = context.scene.pipeline_data
@@ -91,7 +91,7 @@ class PipeUpOperator(Operator):
 class PipeDownOperator(Operator):
 
     bl_idname = Labels.PIPE_DOWN_OPERATION_.value
-    bl_label = "Select Node"
+    bl_label = "Move Operation Down"
 
     def execute(self, context):
         pipeline = context.scene.pipeline_data
