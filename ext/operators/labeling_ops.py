@@ -59,7 +59,7 @@ class AddObjectLabelOperator(Operator):
 
 class RemoveObjectLabelOperator(Operator):
     bl_idname = Labels.REMOVE_OBJECT_LABEL.value
-    bl_label = "Remove a label from an objecte"
+    bl_label = "Remove a label from an object"
 
     def execute(self, context):
         data = context.scene.labeling_data
@@ -201,7 +201,9 @@ class TargetObjectsLabelOperator(Operator):
 
     def execute(self, context):
         labels = context.scene.labeling_data.direct_labels
-        target_lab = next( lab for lab in labels if lab.assignment_id == self.target_rule_obj_id )
+        target_lab = next((lab for lab in labels if lab.assignment_id == self.target_rule_obj_id), None)
+        if target_lab is None:
+            return {'CANCELLED'}
 
         selected = context.selected_objects
 
