@@ -69,8 +69,9 @@ class RemoveImagePathOperator(Operator):
         scene = context.scene
         idx = scene.selected_image_path_index
 
-        if idx < len(scene.image_paths):
+        if 0 <= idx < len(scene.image_paths):
             scene.image_paths.remove(idx)
+            scene.selected_image_path_index = max(0, min(idx, len(scene.image_paths) - 1))
 
         return {'FINISHED'}
 
