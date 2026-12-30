@@ -151,7 +151,7 @@ class SelectEntityOperator(Operator):
         scene = context.scene
 
         entity = self.defined_entities
-        if not entity or entity.lower == "none":
+        if not entity or entity.lower() == "none":
             return {'CANCELLED'}
 
         labels = scene.labeling_data.direct_labels
