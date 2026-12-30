@@ -123,7 +123,7 @@ class AddEntityOperator(Operator):
         max_prev_id = max_prev_id if max_prev_id else 0
         new_val.entity_id = max_prev_id + 1
 
-        new_val.obj_or_entity_name = f"Unnamed Entity {new_val.entity_id}"
+        new_val.entity_name = f"Unnamed Entity {new_val.entity_id}"
         return { 'FINISHED' }
 
 class SelectEntityOperator(Operator):
