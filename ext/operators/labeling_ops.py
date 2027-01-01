@@ -28,13 +28,25 @@ class RemoveLabelClassOperator(Operator):
         classes = data.label_classes
         index = data.class_active_index
 
-        # Check if there are operations
-        if not classes:
+        if not 0 <= index < len(classes):
             self.report({'WARNING'}, 'No class to remove')
             return {'CANCELLED'}
 
-        # Remove the operation at the active index
+        # Blender stores enum positions, so capture the class IDs before the list shifts.
+        removed_id = str(classes[index].class_id)
+        default_class = data.default_class
+        rigs = context.scene.pose_label_settings.labeled_rigs
+        assignments = [
+            (item, item.class_id)
+            for items in (data.direct_labels, data.label_rules, rigs)
+            for item in items
+        ]
+
         classes.remove(index)
+
+        data.default_class = "None" if default_class == removed_id else default_class
+        for item, class_id in assignments:
+            item.class_id = "None" if class_id == removed_id else class_id
 
         # Adjust active index if needed (if we removed the last item)
         if data.class_active_index >= len(classes):
